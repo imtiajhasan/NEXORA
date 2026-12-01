@@ -215,27 +215,82 @@ function PublicStore() {
       fontFamily: 'Arial, sans-serif'
     }}>
 
-      <header style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 40,
-        flexWrap: 'wrap',
-        gap: 15
-      }}>
-        <div>
-          <h1 style={{margin: 0}}>{store?.store_name}</h1>
-          <p style={{color: '#999'}}>Welcome to our online store</p>
-        </div>
+      {/* STORE BANNER */}
+{store?.banner && (
+  <div style={{
+    width: '100%',
+    height: 280,
+    borderRadius: 18,
+    overflow: 'hidden',
+    marginBottom: 30
+  }}>
+    <img
+      src={store.banner}
+      alt="Store Banner"
+      style={{
+        width: '100%',
+        height: '100%',
+        objectFit: 'cover'
+      }}
+    />
+  </div>
+)}
 
-        <div style={{
-          background: '#171717',
-          padding: '12px 20px',
-          borderRadius: 10
-        }}>
-          🛒 Cart: {cart.reduce((sum, item) => sum + item.quantity, 0)} items
-        </div>
-      </header>
+{/* STORE HEADER */}
+<header style={{
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  marginBottom: 40,
+  flexWrap: 'wrap',
+  gap: 20
+}}>
+
+  <div style={{
+    display: 'flex',
+    alignItems: 'center',
+    gap: 18
+  }}>
+
+    {store?.logo && (
+      <img
+        src={store.logo}
+        alt="Store Logo"
+        style={{
+          width: 85,
+          height: 85,
+          borderRadius: 15,
+          objectFit: 'cover'
+        }}
+      />
+    )}
+
+    <div>
+      <h1 style={{margin: 0}}>
+        {store?.store_name}
+      </h1>
+
+      <p style={{
+        color: '#aaa',
+        marginTop: 8
+      }}>
+        {store?.description || 'Welcome to our online store'}
+      </p>
+    </div>
+
+  </div>
+
+  <div style={{
+    background: '#171717',
+    padding: '12px 20px',
+    borderRadius: 10
+  }}>
+    🛒 Cart: {cart.reduce(
+      (sum, item) => sum + item.quantity, 0
+    )} items
+  </div>
+
+</header>
 
       <h2>Our Products</h2>
 
@@ -256,11 +311,19 @@ function PublicStore() {
               <img
                 src={product.image || product.image_url}
                 alt={product.name}
-                style={{
-                  width: '100%',
-                  height: 190,
-                  objectFit: 'cover'
-                }}
+               style={{
+  width: '100%',
+  height: 190,
+  objectFit: 'cover',
+  transition: 'transform 0.4s ease',
+  cursor: 'zoom-in'
+}}
+onMouseEnter={e => {
+  e.currentTarget.style.transform = 'scale(1.1)';
+}}
+onMouseLeave={e => {
+  e.currentTarget.style.transform = 'scale(1)';
+}}
               />
             ) : (
               <div style={{
@@ -449,6 +512,122 @@ function PublicStore() {
   );
 }
 function App(){
+    function BusinessSettings() {
+  const [business, setBusiness] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+
+  const [logo, setLogo] = useState(null);
+  const [banner, setBanner] = useState(null);
+
+  useEffect(() => {
+    api('/business/')
+      .then(setBusiness)
+      .catch(err => setMessage(err.message));
+  }, []);
+
+  async function saveBusiness(e) {
+    e.preventDefault();
+    setSaving(true);
+    setMessage('');
+
+    const formData = new FormData();
+
+    formData.append('name', business.name);
+    formData.append('description', business.description || '');
+    formData.append('currency', business.currency || 'BDT');
+
+    if (logo) formData.append('logo', logo);
+    if (banner) formData.append('banner', banner);
+
+    try {
+      const updated = await api('/business/', {
+        method: 'PATCH',
+        body: formData
+      });
+
+      setBusiness(updated);
+      setLogo(null);
+      setBanner(null);
+      setMessage('Store settings updated successfully!');
+    } catch (err) {
+      setMessage(err.message);
+    }
+
+    setSaving(false);
+  }
+
+    if (!business) {
+  return (
+    <div className="panel">
+      {message ? (
+        <p style={{color: 'red'}}>Error: {message}</p>
+      ) : (
+        <p>Loading store settings...</p>
+      )}
+    </div>
+  );
+}
+
+  return (
+    <div className="panel">
+      <h2>Store Profile</h2>
+      <p className="muted">
+        Customize your public NEXORA store.
+      </p>
+
+      <form onSubmit={saveBusiness}>
+
+        <label>Store Name</label>
+        <input
+          value={business.name || ''}
+          onChange={e =>
+            setBusiness({...business, name: e.target.value})
+          }
+          required
+        />
+
+        <label>Store Description</label>
+        <textarea
+          value={business.description || ''}
+          onChange={e =>
+            setBusiness({...business, description: e.target.value})
+          }
+          rows="4"
+        />
+
+        <label>Store Logo</label>
+        <input
+          type="file"
+          accept="image/*"
+          onChange={e => setLogo(e.target.files[0])}
+        />
+
+        <label>Store Banner</label>
+        <input
+          type="file"
+          accept="image/*"
+          onChange={e => setBanner(e.target.files[0])}
+        />
+
+        <label>Currency</label>
+        <input
+          value={business.currency || 'BDT'}
+          onChange={e =>
+            setBusiness({...business, currency: e.target.value})
+          }
+        />
+
+        {message && <p>{message}</p>}
+
+        <button className="primary" type="submit" disabled={saving}>
+          {saving ? 'Saving...' : 'Save Store Settings'}
+        </button>
+
+      </form>
+    </div>
+  );
+}
      const location = useLocation();
  const [authed,setAuthed]=useState(!!token()); const [page,setPage]=useState('Dashboard'); 
  const [data,setData]=useState({}); 
@@ -972,7 +1151,7 @@ async function deleteCustomer(id) {
 )}
  {(page==='Product AI'||page==='AI Assistant')&&<div className="ai-panel"><div className="ai-icon"><Sparkles size={26}/></div><div className="eyebrow">NEXORA INTELLIGENCE</div><h2>Make your next move smarter.</h2><p>Generate product descriptions with AI. Add an OpenAI API key in the backend environment to enable live generation.</p><button className="primary" onClick={aiCopy}><Sparkles size={17}/> Generate product description</button></div>}
  {page==='Analytics'&&<div className="stats"><Stat title="Revenue" value={`৳ ${Number(data.revenue||0).toLocaleString()}`}/><Stat title="Orders" value={data.order_count||0}/><Stat title="Customers" value={data.customer_count||0}/><Stat title="Products" value={data.product_count||0}/></div>}
- {page==='Settings'&&<div className="panel"><h3>Workspace settings</h3><p className="muted">Business profile and integrations will be expanded in the next release. Configure your business name in Django admin for now.</p><a href="http://127.0.0.1:8000/admin/" target="_blank">Open Django Admin ↗</a></div>}
+ {page === 'Settings' && <BusinessSettings />}
  {selectedCustomer && (
   <div className="modal-overlay">
     <div className="product-modal">

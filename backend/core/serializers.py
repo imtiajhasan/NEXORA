@@ -25,9 +25,33 @@ class RegisterSerializer(serializers.ModelSerializer):
 
 
 class BusinessSerializer(serializers.ModelSerializer):
+
+    logo = serializers.ImageField(
+        required=False,
+        allow_null=True
+    )
+
+    banner = serializers.ImageField(
+        required=False,
+        allow_null=True
+    )
+
     class Meta:
         model = Business
-        fields = ["id", "name", "currency", "created_at"]
+        fields = [
+            "id",
+            "name",
+            "currency",
+            "description",
+            "logo",
+            "banner",
+            "created_at"
+        ]
+
+        read_only_fields = [
+            "id",
+            "created_at"
+        ]
 
 
 class ProductSerializer(serializers.ModelSerializer):

@@ -10,7 +10,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError
-
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from .models import Business, Product, Customer, Order, OrderItem
 from rest_framework import status
 from .serializers import (
@@ -48,6 +48,15 @@ def public_store_products(request, business_id):
     return Response({
         "store_name": business.name,
         "currency": business.currency,
+        "description": business.description,
+        "logo": (
+            request.build_absolute_uri(business.logo.url)
+            if business.logo else None
+        ),
+        "banner": (
+            request.build_absolute_uri(business.banner.url)
+            if business.banner else None
+        ),
         "products": serializer.data
     })
 # PUBLIC STORE - CUSTOMER CHECKOUT
@@ -188,11 +197,15 @@ class BusinessView(generics.RetrieveUpdateAPIView):
     serializer_class = BusinessSerializer
     permission_classes = [IsAuthenticated]
 
+    parser_classes = [
+        MultiPartParser,
+        FormParser,
+        JSONParser
+    ]
+
     def get_object(self):
         return get_business(self.request.user)
-
-
-# PRODUCTS
+    # PRODUCTS
 class ProductViewSet(viewsets.ModelViewSet):
     serializer_class = ProductSerializer
     permission_classes = [IsAuthenticated]
@@ -206,8 +219,6 @@ class ProductViewSet(viewsets.ModelViewSet):
         serializer.save(
             business=get_business(self.request.user)
         )
-
-
 # CUSTOMERS
 class CustomerViewSet(viewsets.ModelViewSet):
     serializer_class = CustomerSerializer

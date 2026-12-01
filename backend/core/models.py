@@ -2,11 +2,38 @@ from django.db import models
 from django.contrib.auth.models import User
 
 class Business(models.Model):
-    owner = models.OneToOneField(User, on_delete=models.CASCADE, related_name="business")
-    name = models.CharField(max_length=160, default="My NEXORA Store")
+    owner = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="business"
+    )
+
+    name = models.CharField(
+        max_length=160,
+        default="My NEXORA Store"
+    )
+
     currency = models.CharField(max_length=8, default="BDT")
+
+    description = models.TextField(blank=True)
+
+    logo = models.ImageField(
+        upload_to="business/logos/",
+        blank=True,
+        null=True
+    )
+
+    banner = models.ImageField(
+        upload_to="business/banners/",
+        blank=True,
+        null=True
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
-    def __str__(self): return self.name
+
+    def __str__(self):
+        return self.name
+    
 
 class Product(models.Model):
     business = models.ForeignKey(Business, on_delete=models.CASCADE, related_name="products")
